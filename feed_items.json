@@ -682,5 +682,17 @@
 "channel": "papers-links-n-sharing",
 "guild_id": "1496971597288837320",
 "channel_id": "1504474696723337236"
+},
+{
+"id": "1579584052703535166",
+"created_at": "2026-12-07T19:43:05.417000+00:00",
+"author": "The Data Therapist",
+"text": "Geometric Factual Recall in Transformers\nShauli Ravfogel, Gilad Yehudai, Joan Bruna, Alberto Bietti\n\nhttps://arxiv.org/abs/2605.12426",
+"urls": [
+"https://arxiv.org/abs/2605.12426"
+],
+"channel": "papers-links-n-sharing",
+"guild_id": "1496971597288837320",
+"channel_id": "1504474696723337236"
 }
 ]
