@@ -718,5 +718,30 @@
 "channel": "papers-links-n-sharing",
 "guild_id": "1496971597288837320",
 "channel_id": "1503838806451818656"
+},
+{
+"id": "1583183117366333472",
+"created_at": "2026-12-17T18:04:29.300000+00:00",
+"author": "The Data Therapist",
+"text": "INT (kinda post-pre-training though). Makes you wonder what if we post-pre-trained the LLM on multilingual facts? (As opposed to domains as in the paper). Will it push dog and kalb  (Arabic) closer together? And their related facts?\n\nhttps://x.com/bminixhofer/status/2133583162269933771\n\nhttps://arxiv.org/abs/2612.26601",
+"urls": [
+"https://x.com/bminixhofer/status/2133583162269933771",
+"https://arxiv.org/abs/2612.26601"
+],
+"channel": "papers-links-n-sharing",
+"guild_id": "1496971597288837320",
+"channel_id": "1504474696723337236"
+},
+{
+"id": "1583210948389380208",
+"created_at": "2026-12-17T19:55:04.733000+00:00",
+"author": "LChoshen",
+"text": "https://x.com/akshatgupta57/status/2133633026185908411?a=bWofLxZFH1jvWnm0rNg&s=33",
+"urls": [
+"https://x.com/akshatgupta57/status/2133633026185908411?a=bWofLxZFH1jvWnm0rNg&s=33"
+],
+"channel": "papers-links-n-sharing",
+"guild_id": "1496971597288837320",
+"channel_id": "1503838806451818656"
 }
 ]
