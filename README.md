@@ -8,11 +8,11 @@ Relays links shared in the CoLab Discord `#papers-links-n-sharing` channels to:
 
 ## How it runs (recommended: zero-maintenance)
 
-A **scheduled GitHub Action** (`.github/workflows/relay.yml`) runs every 6 hours. Each
-run scans the last 7 days of channel history and posts anything new. A committed
+A **scheduled GitHub Action** (`.github/workflows/relay.yml`) runs every hour. Each
+run scans the last 30 days of channel history and posts anything new. A committed
 ledger (`backfill_done.json`) records what's already been posted, so nothing is
 duplicated. There is **no server and no always-on process** — links appear within
-~6h of being shared.
+about an hour of being shared.
 
 If a run fails (e.g. a key expired, or Semble's API changed), GitHub emails the repo
 owner. That's the only monitoring you need.
@@ -27,6 +27,85 @@ owner. That's the only monitoring you need.
 
 > Scheduled workflows are paused after 60 days of no repo activity (GitHub policy);
 > the ledger commits keep it active while links keep coming. Re-enable with one click.
+
+## Run it for your own Discord server
+
+The setup above is for this deployment. To relay your own server's channel to your own
+accounts, you need a copy of the repo, four credentials, and a few edited lines.
+Any target you leave without credentials is skipped, so you can start with just Bluesky.
+
+### 1. Copy the repo and clear CoLab's state
+Fork the repo, then open the **Actions** tab of your fork and enable workflows (GitHub
+turns scheduled workflows off in forks). Clone your fork and empty the CoLab ledger and
+feed so you start clean:
+
+```
+echo '[]' > backfill_done.json
+echo '[]' > feed_items.json
+rm -rf docs/*
+git commit -am "Start with an empty ledger and feed" && git push
+```
+
+### 2. Make a Discord bot that can read the channel
+1. https://discord.com/developers/applications → **New Application**.
+2. **Bot** → **Reset Token**, copy it. This is `DISCORD_BOT_TOKEN`.
+3. On the same page, under **Privileged Gateway Intents**, turn on
+   **Message Content Intent**. The bot asks for it, and Discord refuses the connection
+   if it is off.
+4. **OAuth2 → URL Generator**: scope `bot`, permissions **View Channels** and
+   **Read Message History**. Open the generated URL and add the bot to your server.
+   If the channel is private, give the bot's role access to it.
+
+### 3. Get the other credentials
+| Secret | Where |
+|---|---|
+| `ATPROTO_APP_PASSWORD` | Log in to Bluesky as the account that will post → https://bsky.app/settings/app-passwords → **Add App Password** |
+| `SEMBLE_APP_PASSWORD` | Semble logs in with Bluesky, so this is a Bluesky app password of the account that **owns the Semble collection** (it may be the same account as above) |
+| `MASTODON_ACCESS_TOKEN` | Optional. See the Mastodon section below |
+| `DISCORD_WEBHOOK_URL` | Optional, for failure alerts. Discord channel → **Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL** |
+
+Add each one at **Settings → Secrets and variables → Actions → New repository secret**.
+
+### 4. Find your Semble collection ID
+Create the collection on https://semble.so first. Its page URL does not contain the ID
+the API needs (a UUID), so ask the API. With `SEMBLE_HANDLE` and `SEMBLE_APP_PASSWORD`
+in a local `.env` (`cp .env.example .env`):
+
+```
+pip install -r requirements.txt
+python -c "import json, relay; print(json.dumps(relay._semble_request(relay.SEMBLE_LIST_MINE), indent=1))"
+```
+
+Copy the `id` of your collection. Several IDs, comma-separated, add each link to all of them.
+
+### 5. Edit the workflow
+In `.github/workflows/relay.yml`, change the non-secret values to yours:
+
+| Line | Set to |
+|---|---|
+| `ATPROTO_HANDLE` | the posting Bluesky account, e.g. `mylab-links.bsky.social` |
+| `SEMBLE_HANDLE` | the Bluesky handle that owns the Semble collection |
+| `SEMBLE_COLLECTION_IDS` | the ID from step 4 |
+| `MASTODON_BASE_URL` | your Mastodon instance, if you use one |
+| `DISCORD_CHANNEL_MATCH` | text in your channel's name. Every channel whose name contains it is relayed, e.g. `papers` matches `#papers` and `#papers-nlp` |
+| `PAGES_BASE_URL` | `https://<your-user>.github.io/<your-repo>` |
+| `--exclude-substr "..."` | delete this argument; it skips one CoLab message |
+
+To title the feed page, add `FEED_TITLE: My lab's paper links` under `PAGES_BASE_URL`.
+`slack_relay.yml` stays dormant as long as you add no `SLACK_BOT_TOKEN` secret.
+
+### 6. Turn on the feed page (optional)
+**Settings → Pages → Deploy from a branch → `main` / `/docs`**.
+
+### 7. First run
+**Actions → relay → Run workflow**. The first run posts every link from the last
+30 days. To post only links shared from now on, run this locally once instead, then
+commit and push the ledger it writes:
+
+```
+python backfill.py --seed-only
+git commit -am "Mark existing history as done" && git push
+```
 
 ## Files
 | File | Purpose |
