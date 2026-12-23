@@ -8,11 +8,12 @@ Relays links shared in the CoLab Discord `#papers-links-n-sharing` channels to:
 
 ## How it runs (recommended: zero-maintenance)
 
-A **scheduled GitHub Action** (`.github/workflows/relay.yml`) runs every hour. Each
+A **scheduled GitHub Action** (`.github/workflows/relay.yml`) is scheduled hourly,
+but GitHub skips many scheduled runs, so expect a few runs a day at irregular times. Each
 run scans the last 30 days of channel history and posts anything new. A committed
 ledger (`backfill_done.json`) records what's already been posted, so nothing is
-duplicated. There is **no server and no always-on process** — links appear within
-about an hour of being shared.
+duplicated. There is **no server and no always-on process** — links usually
+appear 3-9 hours after being shared, occasionally about a day.
 
 If a run fails (e.g. a key expired, or Semble's API changed), GitHub emails the repo
 owner. That's the only monitoring you need.
