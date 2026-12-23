@@ -675,7 +675,7 @@
 "id": "1578445055545450516",
 "created_at": "2026-12-04T16:17:07.333000+00:00",
 "author": "LChoshen",
-"text": "Wide repetitions of the looped transformers, related both to <@165490503570292736> and <@542031230326276110> works \nhttps://x.com/joncopewilliams/status/2128710924722987420?a=GmC3Ih09LF-DIl4FdpM&s=33",
+"text": "Wide repetitions of the looped transformers, related both to adamdam and efi works \nhttps://x.com/joncopewilliams/status/2128710924722987420?a=GmC3Ih09LF-DIl4FdpM&s=33",
 "urls": [
 "https://x.com/joncopewilliams/status/2128710924722987420?a=GmC3Ih09LF-DIl4FdpM&s=33"
 ],
@@ -751,6 +751,30 @@
 "text": "https://x.com/bminixhofer/status/2133583162269933771?a=a4sRIkfh8J3RXPF6W00&s=33",
 "urls": [
 "https://x.com/bminixhofer/status/2133583162269933771?a=a4sRIkfh8J3RXPF6W00&s=33"
+],
+"channel": "papers-links-n-sharing",
+"guild_id": "1496971597288837320",
+"channel_id": "1504474696723337236"
+},
+{
+"id": "1585152739284090940",
+"created_at": "2026-12-23T04:31:03.759000+00:00",
+"author": "LChoshen",
+"text": "https://x.com/gaurav_ghosal/status/2133618513273303170?a=3-kYSb2ETpJPFRD_x5A&s=33",
+"urls": [
+"https://x.com/gaurav_ghosal/status/2133618513273303170?a=3-kYSb2ETpJPFRD_x5A&s=33"
+],
+"channel": "papers-links-n-sharing",
+"guild_id": "1496971597288837320",
+"channel_id": "1504474696723337236"
+},
+{
+"id": "1585213098669768765",
+"created_at": "2026-12-23T08:30:54.558000+00:00",
+"author": "LChoshen",
+"text": "Detokenization is early (sure), but does it change the information we know or not? And is that the simplest form of cross modal generalization we have? If it works, positive sign? If not...\nhttps://arxiv.org/abs/2606.08562",
+"urls": [
+"https://arxiv.org/abs/2606.08562"
 ],
 "channel": "papers-links-n-sharing",
 "guild_id": "1496971597288837320",
