@@ -50,6 +50,7 @@ jobs:
           SEMBLE_HANDLE: lchoshen.bsky.social
           SEMBLE_COLLECTION_IDS: 065840e8-3d9c-4d1b-9f98-c200218a74ed
           MASTODON_BASE_URL: https://sigmoid.social
+          MASTODON_ENABLE: "0"     # paused: the token is for a personal account, not the relay's
           DISCORD_CHANNEL_MATCH: papers-links-n-sharing
           # hold links until 9am New York (usually 4pm Israel); empty = post right away
           POST_HOUR: "9"
