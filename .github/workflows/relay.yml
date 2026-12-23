@@ -3,6 +3,9 @@ name: relay
 on:
   schedule:
     - cron: "23 * * * *"     # hourly (offset off :00; GitHub cron is best-effort)
+    # Extra tries just after the posting hour (9am New York = 13:00 or 14:00 UTC),
+    # because GitHub drops many scheduled runs.
+    - cron: "3,13,33,43,53 13-15 * * *"
   workflow_dispatch:          # lets you run it manually from the Actions tab
     inputs:
       since_days:
@@ -48,6 +51,9 @@ jobs:
           SEMBLE_COLLECTION_IDS: 065840e8-3d9c-4d1b-9f98-c200218a74ed
           MASTODON_BASE_URL: https://sigmoid.social
           DISCORD_CHANNEL_MATCH: papers-links-n-sharing
+          # hold links until 9am New York (usually 4pm Israel); empty = post right away
+          POST_HOUR: "9"
+          POST_TZ: America/New_York
         run: |
           # Scheduled runs pass no inputs -> --run all, 30-day window (unchanged).
           # A manual dispatch can widen the window and/or archive without posting.

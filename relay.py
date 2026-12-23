@@ -24,7 +24,9 @@ import uuid
 import urllib.request
 import urllib.error
 import http.cookiejar
+from datetime import timedelta, timezone
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import discord
 
@@ -79,7 +81,7 @@ BLUESKY_ENABLE = os.environ.get("BLUESKY_ENABLE", "1") not in ("0", "false", "")
 
 # Mastodon (e.g. sigmoid.social) — free, open API. Activates only when a token is set,
 # so it stays dormant until you paste one in. Token from: Preferences -> Development ->
-# New application (scopes: write:statuses, write:media, write:accounts / profile).
+# New application (scopes: read:accounts, write:statuses, write:media, write:accounts).
 MASTODON_BASE = os.environ.get("MASTODON_BASE_URL", "https://sigmoid.social").rstrip("/")
 MASTODON_TOKEN = os.environ.get("MASTODON_ACCESS_TOKEN", "")
 MASTODON_ENABLE = bool(MASTODON_TOKEN) and \
@@ -89,6 +91,11 @@ MASTODON_LIMIT = int(os.environ.get("MASTODON_LIMIT", "480"))     # margin under
 # public timeline (sigmoid rule). Steady state is ~0-1/run, so this only bites on catch-up.
 MASTODON_MAX_PER_RUN = int(os.environ.get("MASTODON_MAX_PER_RUN", "8"))
 MASTODON_URL_LEN = 23    # Mastodon counts every URL as 23 chars regardless of length
+
+# Daily posting hour: hold each link until the first POST_HOUR o'clock (in POST_TZ) after
+# it was shared; the first run after that posts it. Empty = post on the next run.
+POST_HOUR = os.environ.get("POST_HOUR", "").strip()
+POST_TZ = os.environ.get("POST_TZ", "America/New_York")
 
 LIMIT = 290          # leave margin under Bluesky's 300-grapheme cap
 MAX_IMAGES = 4       # Bluesky max images per post
@@ -101,8 +108,36 @@ def display_for(url):
     """Shortened display text for long URLs (full URL is still the link target)."""
     if len(url) <= 60:
         return url
-    netloc = urlparse(url).netloc
-    return f"{netloc}/…"
+    parts = urlparse(url)
+    short = parts.netloc.removeprefix("www.") + parts.path.rstrip("/")
+    return short if len(short) <= 60 else short[:59] + "…"
+
+
+def plain_text(message):
+    """Message text with Discord markup (<@id>, <@&id>, <#id>, <:emoji:id>) turned into
+    names. Names carry no "@", which on Mastodon would ping an unrelated local user."""
+    def names(attr):
+        return {str(x.id): getattr(x, "display_name", None) or x.name
+                for x in getattr(message, attr, None) or []}
+    text = message.content or ""
+    if "<" not in text:
+        return text
+    users, roles, chans = names("mentions"), names("role_mentions"), names("channel_mentions")
+    text = re.sub(r"<@!?(\d+)>", lambda m: users.get(m[1], "someone"), text)
+    text = re.sub(r"<@&(\d+)>", lambda m: roles.get(m[1], "a group"), text)
+    text = re.sub(r"<#(\d+)>", lambda m: "#" + chans.get(m[1], "channel"), text)
+    return re.sub(r"<a?:(\w+):\d+>", r":\1:", text)
+
+
+def release_time(created_at):
+    """When a message shared at `created_at` may be posted (see POST_HOUR)."""
+    if not POST_HOUR:
+        return created_at
+    local = created_at.astimezone(ZoneInfo(POST_TZ))
+    slot = local.replace(hour=int(POST_HOUR), minute=0, second=0, microsecond=0)
+    if slot < local:
+        slot += timedelta(days=1)       # wall-clock day, so DST shifts are handled
+    return slot.astimezone(timezone.utc)
 
 
 # Tokens ending in "." that are NOT sentence ends (kept lowercase, dot-stripped).
@@ -398,7 +433,7 @@ def links_stuck_since(all_msgs, ledger, target, now, max_age):
     `all_msgs` is the [(discord.Message, [url,...]), ...] list; `now` and `max_age` are a
     timezone-aware datetime and a timedelta (passed in so callers/tests control the clock)."""
     return [m for (m, _urls) in all_msgs
-            if (target, str(m.id)) not in ledger and (now - m.created_at) > max_age]
+            if (target, str(m.id)) not in ledger and (now - release_time(m.created_at)) > max_age]
 
 
 def relay_to_semble(message, urls, author):
@@ -406,7 +441,7 @@ def relay_to_semble(message, urls, author):
     Returns (all_ok: bool, auth_failed: bool)."""
     if not SEMBLE_ENABLE:
         return True, False
-    text_only = URL_RE.sub("", message.content or "").strip()
+    text_only = URL_RE.sub("", plain_text(message)).strip()
     note = (text_only + "\n\n" if text_only else "") + f"— {author} · Discord #{message.channel.name}"
     all_ok, auth_failed = True, False
     for u in dict.fromkeys(urls):  # dedupe, preserve order
@@ -431,7 +466,7 @@ def post_to_bluesky(message, urls, author):
     Shared by the live listener and the scheduled catch-up. Returns #posts made."""
     from atproto import client_utils, models
     suffix = f"\n— {author}" if INCLUDE_AUTHOR else ""
-    chunks = chunk_text(message.content, reserve=len(suffix))
+    chunks = chunk_text(plain_text(message), reserve=len(suffix))
     if suffix and len(chunks[-1]) + len(suffix) <= LIMIT:
         chunks[-1] = chunks[-1] + suffix
     embed, _ = make_embed(message, urls)
@@ -579,7 +614,9 @@ def post_to_mastodon(message, urls, author):
     """Post a message to Mastodon as a thread. Root is public; thread replies are
     `unlisted` so a multi-post message doesn't flood the public timeline. Returns #posts."""
     suffix = f"\n— {author}" if INCLUDE_AUTHOR else ""
-    chunks = chunk_text(message.content, reserve=len(suffix),
+    # A typed "@name" would ping whoever has that name on this instance; break it up.
+    text = re.sub(r"(?<![\w/=])@(?=\w)", "@\u200b", plain_text(message))
+    chunks = chunk_text(text, reserve=len(suffix),
                         limit=MASTODON_LIMIT, url_eff=_mastodon_eff)
     if suffix:
         last = chunks[-1]

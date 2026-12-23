@@ -12,8 +12,9 @@ A **scheduled GitHub Action** (`.github/workflows/relay.yml`) is scheduled hourl
 but GitHub skips many scheduled runs, so expect a few runs a day at irregular times. Each
 run scans the last 30 days of channel history and posts anything new. A committed
 ledger (`backfill_done.json`) records what's already been posted, so nothing is
-duplicated. There is **no server and no always-on process** — links usually
-appear 3-9 hours after being shared, occasionally about a day.
+duplicated. There is **no server and no always-on process** — each link
+is held until the next 9am New York time (`POST_HOUR` / `POST_TZ` in the workflow) and
+goes out with the first run after that, often late because of the skipped runs.
 
 If a run fails (e.g. a key expired, or Semble's API changed), GitHub emails the repo
 owner. That's the only monitoring you need.
@@ -89,6 +90,7 @@ In `.github/workflows/relay.yml`, change the non-secret values to yours:
 | `SEMBLE_COLLECTION_IDS` | the ID from step 4 |
 | `MASTODON_BASE_URL` | your Mastodon instance, if you use one |
 | `DISCORD_CHANNEL_MATCH` | text in your channel's name. Every channel whose name contains it is relayed, e.g. `papers` matches `#papers` and `#papers-nlp` |
+| `POST_HOUR`, `POST_TZ` | the hour and time zone to post at, e.g. `"9"` and `Europe/Paris`; `POST_HOUR: ""` posts on the next run |
 | `PAGES_BASE_URL` | `https://<your-user>.github.io/<your-repo>` |
 | `--exclude-substr "..."` | delete this argument; it skips one CoLab message |
 
@@ -100,7 +102,7 @@ To title the feed page, add `FEED_TITLE: My lab's paper links` under `PAGES_BASE
 
 ### 7. First run
 **Actions → relay → Run workflow**. The first run posts every link from the last
-30 days. To post only links shared from now on, run this locally once instead, then
+30 days that is past its posting hour. To post only links shared from now on, run this locally once instead, then
 commit and push the ledger it writes:
 
 ```
@@ -136,8 +138,8 @@ silently skipped, so nothing breaks. To turn it on:
 1. Create/choose a dedicated account on [sigmoid.social](https://sigmoid.social)
    (its rules require software-driven accounts to be marked as bots — the relay sets the
    bot flag automatically on first run).
-2. **Preferences → Development → New application**, scopes `write:statuses`, `write:media`,
-   `write:accounts`. Copy the **access token**.
+2. **Preferences → Development → New application**, scopes `read:accounts`,
+   `write:statuses`, `write:media`, `write:accounts`. Copy the **access token**.
 3. Add it as GitHub secret `MASTODON_ACCESS_TOKEN` (and to local `.env` for `check_keys.py`).
 
 Behavior: 500-char posts, threads posted as `unlisted` replies (root stays public) so a long

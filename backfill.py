@@ -82,7 +82,7 @@ def update_feed_archive(all_msgs, path=FEED_PATH):
             "id": str(m.id),
             "created_at": m.created_at.isoformat(),
             "author": m.author.display_name,
-            "text": m.content or "",
+            "text": relay.plain_text(m),
             "urls": list(dict.fromkeys(urls)),
             "channel": m.channel.name,
             "guild_id": str(m.guild.id) if m.guild else "",
@@ -288,6 +288,7 @@ async def on_ready():
         for m, _ in all_msgs:
             ledger.add(("semble", str(m.id)))
             ledger.add(("bluesky", str(m.id)))
+            ledger.add(("mastodon", str(m.id)))
         save_ledger(ledger)
         print(f"\nSEED ONLY — marked {len(all_msgs)} messages as done (no posting). "
               f"Ledger: {len(ledger)} entries. Future runs post only NEW messages.")
@@ -316,8 +317,14 @@ async def on_ready():
 
     run_preflight(targets)
 
+    now = datetime.now(timezone.utc)
+    ready = [(m, u) for m, u in all_msgs if relay.release_time(m.created_at) <= now]
+    if len(ready) < len(all_msgs):
+        print(f"[hold] {len(all_msgs) - len(ready)} link(s) wait for "
+              f"{relay.POST_HOUR}:00 {relay.POST_TZ}")
+
     posted = 0
-    for m, urls in all_msgs:
+    for m, urls in ready:
         if MAX is not None and posted >= MAX:
             print(f"[stop] reached --max {MAX}")
             break
