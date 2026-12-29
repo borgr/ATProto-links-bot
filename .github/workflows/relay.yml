@@ -3,9 +3,6 @@ name: relay
 on:
   schedule:
     - cron: "23 * * * *"     # hourly (offset off :00; GitHub cron is best-effort)
-    # Extra tries just after the posting hour (9am New York = 13:00 or 14:00 UTC),
-    # because GitHub drops many scheduled runs.
-    - cron: "3,13,33,43,53 13-15 * * *"
   workflow_dispatch:          # lets you run it manually from the Actions tab
     inputs:
       since_days:
@@ -22,10 +19,27 @@ concurrency:
 permissions:
   contents: write             # to commit the de-dupe ledger back
 
+env:
+  # hold links until 9am New York (usually 4pm Israel); empty = post right away
+  POST_HOUR: "9"
+  POST_TZ: America/New_York
+
 jobs:
   catchup:
     runs-on: ubuntu-latest
     steps:
+      # GitHub starts scheduled runs at erratic times, so a run that lands in the hours
+      # before the posting hour waits for it (a job may last 6h, hence the 5.5h limit).
+      - name: Wait for the posting hour
+        if: github.event_name == 'schedule'
+        run: |
+          [ -z "$POST_HOUR" ] && exit 0
+          left=$(( $(TZ="$POST_TZ" date -d "$POST_HOUR:00" +%s) - $(date +%s) ))
+          if [ "$left" -gt 0 ] && [ "$left" -le 19800 ]; then
+            echo "waiting $((left / 60)) min for $POST_HOUR:00 $POST_TZ"; sleep $((left + 30))
+          else
+            echo "posting hour is $((left / 60)) min away; not waiting"
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -50,11 +64,8 @@ jobs:
           SEMBLE_HANDLE: lchoshen.bsky.social
           SEMBLE_COLLECTION_IDS: 065840e8-3d9c-4d1b-9f98-c200218a74ed
           MASTODON_BASE_URL: https://sigmoid.social
-          MASTODON_ENABLE: "0"     # paused: the token is for a personal account, not the relay's
+          MASTODON_ACCOUNT: colab_links     # a token for any other account is refused
           DISCORD_CHANNEL_MATCH: papers-links-n-sharing
-          # hold links until 9am New York (usually 4pm Israel); empty = post right away
-          POST_HOUR: "9"
-          POST_TZ: America/New_York
         run: |
           # Scheduled runs pass no inputs -> --run all, 30-day window (unchanged).
           # A manual dispatch can widen the window and/or archive without posting.

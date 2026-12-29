@@ -74,6 +74,19 @@ def main():
         ok, detail = relay.mastodon_check()
         check("mastodon_check healthy -> ok", ok is True and "colab_links" in detail)
 
+        # a token for someone else's account is refused, before the bot flag is touched
+        import backfill
+        flagged, orig_bot = [], relay.mastodon_ensure_bot
+        relay.mastodon_ensure_bot = lambda: flagged.append(1)
+        try:
+            relay.MASTODON_ACCOUNT = "someone_else"
+            check("wrong account -> refused, profile untouched",
+                  backfill._preflight_mastodon()[0] is False and not flagged)
+            relay.MASTODON_ACCOUNT = "CoLab_links"
+            check("right account -> ok (any case)", backfill._preflight_mastodon()[0] is True)
+        finally:
+            relay.MASTODON_ACCOUNT, relay.mastodon_ensure_bot = "", orig_bot
+
         # preflight: auth error surfaces as not-ok
         def _auth(*a, **k):
             raise relay.MastodonAuthError("HTTP 401 — token invalid")

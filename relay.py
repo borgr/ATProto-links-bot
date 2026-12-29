@@ -83,6 +83,8 @@ BLUESKY_ENABLE = os.environ.get("BLUESKY_ENABLE", "1") not in ("0", "false", "")
 # so it stays dormant until you paste one in. Token from: Preferences -> Development ->
 # New application (scopes: read:accounts, write:statuses, write:media, write:accounts).
 MASTODON_BASE = os.environ.get("MASTODON_BASE_URL", "https://sigmoid.social").rstrip("/")
+# Account the token must belong to; any other account is refused. Empty = no check.
+MASTODON_ACCOUNT = os.environ.get("MASTODON_ACCOUNT", "").strip().lstrip("@")
 MASTODON_TOKEN = os.environ.get("MASTODON_ACCESS_TOKEN", "")
 MASTODON_ENABLE = bool(MASTODON_TOKEN) and \
     os.environ.get("MASTODON_ENABLE", "1") not in ("0", "false", "")
@@ -559,7 +561,10 @@ def mastodon_check():
     try:
         acct = _mastodon_request("/api/v1/accounts/verify_credentials", "GET",
                                  timeout=20, retries=1)
-        return True, f"ok (@{acct.get('username', '?')} on {MASTODON_BASE})"
+        name = acct.get("username", "?")
+        if MASTODON_ACCOUNT and name.lower() != MASTODON_ACCOUNT.lower():
+            return False, f"token belongs to @{name}, expected @{MASTODON_ACCOUNT}; refusing to post"
+        return True, f"ok (@{name} on {MASTODON_BASE})"
     except MastodonAuthError as e:
         return False, str(e)
     except Exception as e:
