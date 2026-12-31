@@ -3,7 +3,7 @@
 Relays links shared in the CoLab Discord `#papers-links-n-sharing` channels to:
 - **Bluesky** — posts to [@colab-links.bsky.social](https://bsky.app/profile/colab-links.bsky.social)
 - **Semble** — adds cards to the *CoLab Links* collection
-- **Mastodon** — posts to a [sigmoid.social](https://sigmoid.social) account (off until a token is set)
+- **Mastodon** — posts to [@colab_links@mastodon.social](https://mastodon.social/@colab_links) (off until a token is set)
 - **RSS/Atom feed + web page** — published at https://borgr.github.io/ATProto-links-bot/
 
 ## How it runs (recommended: zero-maintenance)
@@ -132,14 +132,15 @@ git commit -am "Mark existing history as done" && git push
 --seed-only                 mark current history as done WITHOUT posting (cutover helper)
 ```
 
-## Mastodon (sigmoid.social)
+## Mastodon
 
 The Mastodon target is **off until you set a token** — no token means the target is
 silently skipped, so nothing breaks. To turn it on:
 
-1. Create/choose a dedicated account on [sigmoid.social](https://sigmoid.social)
-   (its rules require software-driven accounts to be marked as bots — the relay sets the
-   bot flag automatically on first run).
+1. Create/choose a dedicated account; this deployment uses
+   [mastodon.social](https://mastodon.social), which has open sign-up. Some servers approve
+   accounts by hand, and there is no **Development** menu until they do. The relay marks the
+   account as a bot automatically on first run.
 2. Logged in **as that account**, **Preferences → Development → New application**, scopes `read:accounts`,
    `write:statuses`, `write:media`, `write:accounts`. Copy the **access token**.
 3. Add it as GitHub secret `MASTODON_ACCESS_TOKEN` (and to local `.env` for `check_keys.py`).
@@ -147,7 +148,8 @@ silently skipped, so nothing breaks. To turn it on:
 Behavior: 500-char posts, threads posted as `unlisted` replies (root stays public) so a long
 message doesn't flood the timeline, and a **drip cap** (`MASTODON_MAX_PER_RUN`, default 8)
 so a backlog trickles out over successive runs rather than all at once. Point it at any
-other instance with `MASTODON_BASE_URL`.
+other instance with `MASTODON_BASE_URL`, and set `MASTODON_ACCOUNT` to the account's username:
+a token for any other account is refused.
 
 ## RSS/Atom feed + web page
 
