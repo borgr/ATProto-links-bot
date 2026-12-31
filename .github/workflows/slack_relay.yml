@@ -51,7 +51,6 @@ jobs:
           SEMBLE_HANDLE: lchoshen.bsky.social
           SEMBLE_COLLECTION_IDS: 065840e8-3d9c-4d1b-9f98-c200218a74ed
           MASTODON_BASE_URL: https://mastodon.social
-          MASTODON_ENABLE: "0"     # paused until the token is one from mastodon.social
           MASTODON_ACCOUNT: colab_links
           DRY_RUN: "0"
         run: |
